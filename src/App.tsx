@@ -139,6 +139,96 @@ drawDust(ctx, width, height, options.dust);
 drawScratches(ctx, width, height, options.scratches);
 }
 
+function applyPopArtEffect(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number
+) {
+  const imageData = ctx.getImageData(0, 0, width, height);
+  const data = imageData.data;
+
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+
+   const brightness =
+  (Math.max(r, g, b) + r + g + b) / 4;
+
+    if (brightness > 215) {
+  data[i] = 255;
+  data[i + 1] = 244;
+  data[i + 2] = 170;
+
+} else if (brightness > 170) {
+  data[i] = 255;
+  data[i + 1] = 140;
+  data[i + 2] = 90;
+
+} else if (brightness > 125) {
+  data[i] = 214;
+  data[i + 1] = 54;
+  data[i + 2] = 124;
+
+} else if (brightness > 75) {
+  data[i] = 112;
+  data[i + 1] = 38;
+  data[i + 2] = 96;
+
+} else {
+  data[i] = 42;
+  data[i + 1] = 26;
+  data[i + 2] = 48;
+}
+  }
+
+  ctx.putImageData(imageData, 0, 0);
+  drawHalftoneDots(ctx, width, height);
+}
+
+function drawHalftoneDots(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number
+) {
+  const gap = 8;
+
+  const imageData = ctx.getImageData(0, 0, width, height);
+  const data = imageData.data;
+
+  for (let y = 0; y < height; y += gap) {
+    for (let x = 0; x < width; x += gap) {
+      const index = (y * width + x) * 4;
+
+      const r = data[index];
+      const g = data[index + 1];
+      const b = data[index + 2];
+
+      const brightness = (r + g + b) / 3;
+
+      const radius =
+        ((255 - brightness) / 255) * (gap * 0.45);
+
+      if (radius < 0.6) continue;
+
+      ctx.beginPath();
+
+      const offsetX = Math.sin(y * 0.08) * 2;
+
+ctx.arc(
+  x + offsetX,
+  y,
+  radius,
+  0,
+  Math.PI * 2
+);
+
+      ctx.fillStyle = "rgba(0,0,0,0.14)";
+      ctx.fill();
+    }
+  }
+}
+
 function drawDust(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -344,6 +434,18 @@ const PRESETS = {
     scratches: 0,
     filmTexture: 3,
   },
+
+  popArt: {
+    label: "Pop Art",
+    contrast: 20,
+    grain: 0,
+    vignette: 0,
+    sepia: 0,
+    dust: 0,
+    scratches: 0,
+    filmTexture: 0,
+  },
+
 };
 
 export default function App() {
@@ -427,15 +529,19 @@ export default function App() {
       ctx.clearRect(0, 0, fitted.width, fitted.height);
       ctx.drawImage(img, 0, 0, fitted.width, fitted.height);
 
-      applyVintageFilters(ctx, fitted.width, fitted.height, {
-        contrast,
-        grain,
-        vignette,
-        sepia,
-        dust,
-        scratches,
-        filmTexture,
-      });
+      if (activePreset === "popArt") {
+  applyPopArtEffect(ctx, fitted.width, fitted.height);
+} else {
+  applyVintageFilters(ctx, fitted.width, fitted.height, {
+    contrast,
+    grain,
+    vignette,
+    sepia,
+    dust,
+    scratches,
+    filmTexture,
+  });
+}
 
       setIsReady(true);
     };
@@ -796,7 +902,7 @@ onMouseLeave={(e) => {
       pointerEvents: "none",
     }}
   >
-    Result
+    Retro
   </div>
 )}
 
